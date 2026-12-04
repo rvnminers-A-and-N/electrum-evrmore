@@ -87,6 +87,8 @@ class AbstractNet:
     # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
     ADDRTYPE_P2AH = None
     BURN_MINT_ADDRESS = None
+    ISSUE_MINEABLE_BURN_ADDRESS = None  # &NAME registrations (mineable assets)
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = None  # BASE^PART vote token registrations
     SEGWIT_HRP: str  # the Bech32m HRP of post-quantum (pq_v2, witness version 2) addresses
     BOLT11_HRP: str
     # First height under the pq_v2 deployment (feat/pq-outputs); None where it is not scheduled.
@@ -133,6 +135,8 @@ class EvrmoreMainnet(AbstractNet):
     ADDRTYPE_P2SH_ALT = 92
     ADDRTYPE_P2AH = 23
     BURN_MINT_ADDRESS = 'EXBurnMintXXXXXXXXXXXXXXXXXXXbdK5E'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'EXissueMineabLeAssetXXXXXXXXYFtQxy'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'EXissueVoteTokenXXXXXXXXXXXXVythgd'
     MATURE = 60
     SEGWIT_HRP = "evr"
     BOLT11_HRP = "ec"
@@ -213,6 +217,8 @@ class EvrmoreTestnet(AbstractNet):
     ADDRTYPE_P2SH_ALT = 196
     ADDRTYPE_P2AH = 43
     BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'n1issueMineabLeAssetXXXXXXXXYecPzM'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'n1issueVoteTokenXXXXXXXXXXXXXYLbuR'
     MATURE = 60
     SEGWIT_HRP = "tevr"
     BOLT11_HRP = "tc"
@@ -293,6 +299,49 @@ class EvrmoreRegtest(EvrmoreTestnet):
     PQ_V2_ACTIVATION_HEIGHT = 432
 
 
+class EvrmoreDevnet(EvrmoreTestnet):
+    """Development chain (feat/devnet, CDevNetParams): SHA256d proof of work with 80-byte headers,
+    DGW from the first block, every deployment active from genesis."""
+    NET_NAME = "devnet"
+    GENESIS = "0000215c7586b38ea18a559a3e7e7f237c02a982e30d29abbf340e78efb3ee0f"
+    DEFAULT_PORTS = {'t': '50031', 's': '50032'}
+    DEFAULT_SERVERS = {}
+    CHECKPOINTS = []
+    DGW_CHECKPOINTS = []
+    WIF_PREFIX = 232
+    ADDRTYPE_P2PKH = 132
+    ADDRTYPE_P2SH = 135
+    ADDRTYPE_P2SH_ALT = 135
+    ADDRTYPE_P2AH = 100
+    SEGWIT_HRP = "edev"
+    MATURE = 100
+    # SHA256d headers for good: EvrProgPow never starts on the development chain
+    EvrhashActivationTS = 0xffffffff
+    EvrhashActivationHeight = 2 ** 31 - 1
+    nDGWActivationBlock = 0
+    PQ_V2_ACTIVATION_HEIGHT = 0
+    SHORT_NAME = 'dEVR'
+    XPRV_HEADERS = {'standard': 0x030E7E0A}  # edrv
+    XPRV_HEADERS_INV = inv_dict(XPRV_HEADERS)
+    XPUB_HEADERS = {'standard': 0x030E8245}  # edub
+    XPUB_HEADERS_INV = inv_dict(XPUB_HEADERS)
+    BURN_MINT_ADDRESS = 'vEBurnMintXXXXXXXXXXXXXXXXXXXSiN4H'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'vEissueMineabLeAssetXXXXXXXXZJMn8g'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'vEissueVoteTokenXXXXXXXXXXXXU912uH'
+    BURN_ADDRESSES = BurnAddresses(
+        IssueAssetBurnAddress='vEissueAssetXXXXXXXXXXXXXXXXZt1TKa',
+        ReissueAssetBurnAddress='vEReissueAssetXXXXXXXXXXXXXXWCBKyR',
+        IssueSubAssetBurnAddress='vEissueSubAssetXXXXXXXXXXXXXXyq78q',
+        IssueUniqueAssetBurnAddress='vEissueUniqueAssetXXXXXXXXXXVUTkea',
+        IssueMsgChannelAssetBurnAddress='vEissueMsgChanneLAssetXXXXXXUAwhs2',
+        IssueQualifierAssetBurnAddress='vEissueQuaLifierXXXXXXXXXXXXUE9Wur',
+        IssueSubQualifierAssetBurnAddress='vEissueSubQuaLifierXXXXXXXXXXMQETW',
+        IssueRestrictedAssetBurnAddress='vEissueRestrictedXXXXXXXXXXXcg3XfK',
+        AddNullQualifierTagBurnAddress='vEaddTagBurnXXXXXXXXXXXXXXXXbCtYkC',
+        GlobalBurnAddress='vEBurnXXXXXXXXXXXXXXXXXXXXXXW3pEUF'
+    )
+
+
 def all_subclasses(cls):
     """Return all (transitive) subclasses of cls."""
     res = set(cls.__subclasses__())
@@ -317,3 +366,7 @@ def set_testnet():
 def set_regtest():
     global net
     net = EvrmoreRegtest
+
+def set_devnet():
+    global net
+    net = EvrmoreDevnet
