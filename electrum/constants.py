@@ -87,8 +87,10 @@ class AbstractNet:
     # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
     ADDRTYPE_P2AH = None
     BURN_MINT_ADDRESS = None
-    SEGWIT_HRP: str
+    SEGWIT_HRP: str  # the Bech32m HRP of post-quantum (pq_v2, witness version 2) addresses
     BOLT11_HRP: str
+    # First height under the pq_v2 deployment (feat/pq-outputs); None where it is not scheduled.
+    PQ_V2_ACTIVATION_HEIGHT = None
     GENESIS: str
     BLOCK_HEIGHT_FIRST_LIGHTNING_CHANNELS: int = 0
     BIP44_COIN_TYPE: int
@@ -132,8 +134,8 @@ class EvrmoreMainnet(AbstractNet):
     ADDRTYPE_P2AH = 23
     BURN_MINT_ADDRESS = 'EXBurnMintXXXXXXXXXXXXXXXXXXXbdK5E'
     MATURE = 60
-    SEGWIT_HRP = "ec"
-    BOLT11_HRP = SEGWIT_HRP
+    SEGWIT_HRP = "evr"
+    BOLT11_HRP = "ec"
     GENESIS = "0000007b11d0481b2420a7c656ef76775d54ab5b29ee7ea250bc768535693b05"
     DEFAULT_PORTS = {'t': '50001', 's': '50002'}
     DEFAULT_SERVERS = read_json('servers.json', {})
@@ -212,8 +214,8 @@ class EvrmoreTestnet(AbstractNet):
     ADDRTYPE_P2AH = 43
     BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
     MATURE = 60
-    SEGWIT_HRP = "tc"
-    BOLT11_HRP = SEGWIT_HRP
+    SEGWIT_HRP = "tevr"
+    BOLT11_HRP = "tc"
     GENESIS = "00000044bc03f8460e64bc07b080f4929b1cb96fda46b8bd806e57bfb9db82f4"
     DEFAULT_PORTS = {'t': '51001', 's': '51002'}
     DEFAULT_SERVERS = read_json('servers_testnet.json', {})
@@ -286,6 +288,9 @@ class EvrmoreRegtest(EvrmoreTestnet):
     DGW_CHECKPOINTS = []
     MATURE = 100
     SHORT_NAME = 'rEVR'
+    SEGWIT_HRP = "ecrt"
+    # regtest: pq_v2 start 0, window 144, threshold 108, so active from height 432 (pq-outputs.md 6)
+    PQ_V2_ACTIVATION_HEIGHT = 432
 
 
 def all_subclasses(cls):
