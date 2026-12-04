@@ -167,7 +167,7 @@ def hash_field_text(field: bytes) -> str:
     if not field:
         return ''
     if field[0] == 0x12:
-        from .evrmore import base_encode
+        from .bitcoin import base_encode
         return base_encode(field, base=58)
     if field[0] == 0x54:
         return field[2:].hex()

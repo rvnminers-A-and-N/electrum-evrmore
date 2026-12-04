@@ -35,9 +35,9 @@ data_files = []
 if platform.system() in ['Linux', 'FreeBSD', 'DragonFly']:
     # note: we can't use absolute paths here. see #7787
     data_files += [
-        (os.path.join('share', 'applications'),               ['electrum-evrmore.desktop']),
-        (os.path.join('share', 'pixmaps'),                    ['electrum/gui/icons/electrum-evrmore.png']),
-        (os.path.join('share', 'icons/hicolor/128x128/apps'), ['electrum/gui/icons/electrum-evrmore.png']),
+        (os.path.join('share', 'applications'),               ['electrum-ravencoin.desktop']),
+        (os.path.join('share', 'pixmaps'),                    ['electrum/gui/icons/electrum.png']),
+        (os.path.join('share', 'icons/hicolor/128x128/apps'), ['electrum/gui/icons/electrum.png']),
     ]
 
 extras_require = {
@@ -55,14 +55,14 @@ extras_require['fast'] = extras_require['crypto']
 
 
 setup(
-    name="Electrum-Evrmore",
+    name="Electrum-Ravencoin",
     version=version.ELECTRUM_VERSION,
     python_requires='>={}'.format(MIN_PYTHON_VERSION),
     install_requires=requirements,
     extras_require=extras_require,
     packages=(['electrum',]
               + [('electrum.'+pkg) for pkg in
-                 find_packages('electrum', exclude=["tests", "gui.kivy", "gui.kivy.*"])]),
+                 find_packages('electrum', exclude=["tests"])]),
     package_dir={
         'electrum': 'electrum'
     },
@@ -70,12 +70,12 @@ setup(
     # package_data kwarg lists what gets put in site-packages when pip installing the tar.gz.
     # By specifying include_package_data=True, MANIFEST.in becomes responsible for both.
     include_package_data=True,
-    scripts=['electrum/electrum-evrmore'],
+    scripts=['electrum/electrum_ravencoin'],
     data_files=data_files,
-    description="Lightweight Evrmore Wallet",
-    author="kralverde",
-    author_email="hans_schm1dt@protonmail.com",
+    description="Lightweight Bitcoin Wallet",
+    author="Thomas Voegtlin",
+    author_email="thomasv@electrum.org",
     license="MIT Licence",
-    url="https://github.com/EvrmoreOrg/electrum-evrmore",
-    long_description="""Lightweight Evrmore Wallet""",
+    url="https://electrum.org",
+    long_description="""Lightweight Bitcoin Wallet""",
 )
