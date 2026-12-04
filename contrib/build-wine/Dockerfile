@@ -9,6 +9,8 @@ COPY apt.sources.list /etc/apt/sources.list
 COPY apt.preferences /etc/apt/preferences.d/snapshot
 
 ENV LC_ALL=C.UTF-8 LANG=C.UTF-8
+# snapshot.debian.org drops long downloads now and then; apt retries them
+RUN echo 'Acquire::Retries "10";' > /etc/apt/apt.conf.d/80-retries
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN dpkg --add-architecture i386 && \
@@ -24,6 +26,7 @@ RUN dpkg --add-architecture i386 && \
   make \
   mingw-w64 \
   mingw-w64-tools \
+  cmake \
   autotools-dev \
   autoconf \
   autopoint \

@@ -1,0 +1,3 @@
+# Evrmore proof of work (EvrProgPow, "evrhash"): not on PyPI, built from source at a pinned commit.
+# Needs cmake and a C++ compiler; the Windows build cross-compiles it (contrib/build-wine/build-evrhash-wheel.sh).
+evrhash @ git+https://github.com/EvrmoreOrg/cpp-evrprogpow@cd088ddcf1d3020b7a304305fb0a8c71fa625b2a
