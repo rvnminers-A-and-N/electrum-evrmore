@@ -556,6 +556,8 @@ SCRIPTPUBKEY_TEMPLATE_P2PKH = [opcodes.OP_DUP, opcodes.OP_HASH160,
                                OPPushDataGeneric(lambda x: x == 20),
                                opcodes.OP_EQUALVERIFY, opcodes.OP_CHECKSIG]
 SCRIPTPUBKEY_TEMPLATE_P2SH = [opcodes.OP_HASH160, OPPushDataGeneric(lambda x: x == 20), opcodes.OP_EQUAL]
+SCRIPTPUBKEY_TEMPLATE_P2AH = [opcodes.OP_DUP, opcodes.OP_HASH160, OPPushDataGeneric(lambda x: x == 20),
+                             opcodes.OP_EQUAL, opcodes.OP_NIP]
 SCRIPTPUBKEY_TEMPLATE_WITNESS_V0 = [opcodes.OP_0, OPPushDataGeneric(lambda x: x in (20, 32))]
 SCRIPTPUBKEY_TEMPLATE_P2WPKH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 20)]
 SCRIPTPUBKEY_TEMPLATE_P2WSH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 32)]
@@ -671,6 +673,9 @@ def is_asset_output_script_malformed_or_non_standard(_bytes: bytes) -> bool:
         if record:
             decoded.append(tup)
 
+    from .assets import v2_asset_info
+    if v2_asset_info(_bytes) is not None:
+        return False
     asset_portion = BCDataStream()
     try:
         asset_portion.write(decoded[1][1])
@@ -729,6 +734,14 @@ def get_address_from_output_script(_bytes: bytes, *, net=None) -> Optional[str]:
     if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_P2SH):
         return hash160_to_p2sh(decoded[1][1], net=net)
 
+    # token-controlled address (assets_v2 P2AH)
+    if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_P2AH):
+        from .evrmore import hash160_to_p2ah
+        try:
+            return hash160_to_p2ah(decoded[2][1], net=net)
+        except Exception:
+            return None
+
     # segwit address (version 0)
     if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_WITNESS_V0):
         return hash_to_segwit_addr(decoded[1][1], witver=0, net=net)
@@ -773,6 +786,12 @@ def parse_witness(vds: BCDataStream, txin: TxInput) -> None:
 def get_assets_from_script(script: bytes) -> Dict[str, int]:
 
     # TODO: Generalize
+
+    from .assets import v2_asset_info
+    v2 = v2_asset_info(script)
+    if v2 is not None:
+        # An R of amount 0 (metadata update) carries no units and never enters the UTXO set.
+        return {v2['name'].decode('ascii'): v2['amount']} if v2['amount'] > 0 else {}
 
     def search_for_evr(b: bytes, start: int) -> int:
         index = -1

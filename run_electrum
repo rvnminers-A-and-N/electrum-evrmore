@@ -387,7 +387,9 @@ def main():
         constants.set_testnet()
         blockchain.set_constants()
     elif config.get('regtest'):
+        from electrum import blockchain
         constants.set_regtest()
+        blockchain.set_constants()
     elif config.get('simnet'):
         constants.set_simnet()
     elif config.get('signet'):

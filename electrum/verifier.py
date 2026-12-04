@@ -141,7 +141,7 @@ class SPV(NetworkJobOnDefaultServer):
             if data['name'] != asset:
                 raise AssetVerification(f"Not our asset! {asset} vs {data['name']}")
             for key, value in meta.items():
-                if data['type'] == 'r' and key == 'sats_in_circulation':
+                if data['type'] in ('r', 'm') and key == 'sats_in_circulation':
                     if data[key] > value:
                         raise AssetVerification(f"Reissued amount is greater than the total amount: {value}, {data['name']}")
                 elif data[key] != value:

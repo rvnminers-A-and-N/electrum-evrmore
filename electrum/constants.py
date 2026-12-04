@@ -84,6 +84,9 @@ class AbstractNet:
     WIF_PREFIX: int
     ADDRTYPE_P2PKH: int
     ADDRTYPE_P2SH: int
+    # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
+    ADDRTYPE_P2AH = None
+    BURN_MINT_ADDRESS = None
     SEGWIT_HRP: str
     BOLT11_HRP: str
     GENESIS: str
@@ -98,6 +101,10 @@ class AbstractNet:
     @classmethod
     def max_dgw_checkpoint(cls) -> int:
         # DGW Checkpoints start at height 400,000 and are every 2016 blocks after
+        if not cls.DGW_CHECKPOINTS:
+            # No checkpoints (regtest): the checkpoint region, which ends at
+            # max_dgw_checkpoint() + 2016 everywhere in this code, is empty.
+            return -2017
         return max(0, cls.DGW_CHECKPOINTS_START + (len(cls.DGW_CHECKPOINTS) - 2) * cls.DGW_CHECKPOINTS_SPACING)
 
     @classmethod
@@ -112,6 +119,8 @@ class EvrmoreMainnet(AbstractNet):
     ADDRTYPE_P2PKH = 33
     ADDRTYPE_P2SH = 92
     ADDRTYPE_P2SH_ALT = 92
+    ADDRTYPE_P2AH = 23
+    BURN_MINT_ADDRESS = 'EXBurnMintXXXXXXXXXXXXXXXXXXXbdK5E'
     MATURE = 60             # max fork reorg depth
     SEGWIT_HRP = ""
     BOLT11_HRP = SEGWIT_HRP
@@ -179,6 +188,8 @@ class EvrmoreTestnet(AbstractNet):
     ADDRTYPE_P2PKH = 111
     ADDRTYPE_P2SH = 196
     ADDRTYPE_P2SH_ALT = 196
+    ADDRTYPE_P2AH = 43
+    BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
     MATURE = 60             # max fork reorg depth
     SEGWIT_HRP = ""
     BOLT11_HRP = SEGWIT_HRP
@@ -239,6 +250,17 @@ NETS_LIST = tuple(all_subclasses(AbstractNet))
 net = EvrmoreMainnet
 
 
+class EvrmoreRegtest(EvrmoreTestnet):
+    """Local regression-test chain (SHA256d, 80-byte headers): loopback servers only."""
+    NET_NAME = "regtest"
+    GENESIS = "5177b521d358ee45b83abbe2597a01511846c1bb3c08c14dc762a4649a7d2fc9"
+    DEFAULT_PORTS = {'t': '50201', 's': '50202'}
+    DEFAULT_SERVERS = {}
+    CHECKPOINTS = []
+    DGW_CHECKPOINTS = []
+    MATURE = 100
+
+
 def set_mainnet():
     global net
     net = EvrmoreMainnet
@@ -247,3 +269,8 @@ def set_mainnet():
 def set_testnet():
     global net
     net = EvrmoreTestnet
+
+
+def set_regtest():
+    global net
+    net = EvrmoreRegtest

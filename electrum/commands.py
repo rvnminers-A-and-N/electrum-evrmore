@@ -42,7 +42,7 @@ import os
 
 from .import util, ecc
 from .util import (bfh, bh2u, format_satoshis, json_decode, json_normalize,
-                   is_hash256_str, is_hex_str, to_bytes, parse_max_spend)
+                   is_hash256_str, is_hex_str, to_bytes, parse_max_spend, EvrmoreValue, Satoshis)
 from . import evrmore
 from .evrmore import is_address,  hash_160, COIN
 from .bip32 import BIP32Node
@@ -391,7 +391,16 @@ class Commands:
         for txin in wallet.get_utxos():
             d = txin.to_json()
             v = d.pop("value_sats")
-            d["value"] = str(Decimal(v)/COIN) if v is not None else None
+            if isinstance(v, EvrmoreValue):
+                # An EVR coin or an asset coin: "value" is the EVR amount; an asset coin also
+                # gets "asset" and "asset_value" (Decimal(EvrmoreValue) raised before).
+                sats = lambda x: x.value if isinstance(x, Satoshis) else None
+                d["value"] = str(Decimal(sats(v.evr_value) or 0) / COIN)
+                for name, amount in v.assets.items():
+                    d["asset"] = name
+                    d["asset_value"] = str(Decimal(sats(amount) or 0) / COIN)
+            else:
+                d["value"] = str(Decimal(v)/COIN) if v is not None else None
             coins.append(d)
         return coins
 
@@ -1370,20 +1379,20 @@ class Commands:
     #    }
 
     @command('n')
-    def getaddressassets(self, address):
+    async def getaddressassets(self, address):
         """Returns the Asset list of any address. Note: This
         is a walletless server query, results are not checked by SPV.
         """
         sh = evrmore.address_to_scripthash(address)
-        return self.network.run_from_another_thread(self.network.listasset_for_scripthash(sh))
+        return await self.network.listasset_for_scripthash(sh)
 
     @command('n')
-    def getassetaddressbalance(self, address):
+    async def getassetaddressbalance(self, address):
         """Return the asset balance of any address. Note: This is a walletless
         server query, results are not checked by SPV.
         """
         sh = evrmore.address_to_scripthash(address)
-        out = self.network.run_from_another_thread(self.network.get_asset_balance_for_scripthash(sh))
+        out = await self.network.get_asset_balance_for_scripthash(sh)
         for key, value in out["confirmed"].items():
             val = str(Decimal(value) / COIN)
             out["confirmed"][key] = val
@@ -1393,8 +1402,8 @@ class Commands:
         return out
 
     @command('n')
-    def getassetdata(self, name):
-        return self.network.run_from_another_thread(self.network.get_meta_for_asset(name))
+    async def getassetdata(self, name):
+        return await self.network.get_meta_for_asset(name)
 
     @command('wl')
     async def import_channel_backup(self, encrypted, wallet: Abstract_Wallet = None):
@@ -1685,7 +1694,7 @@ def add_global_options(parser):
     group.add_argument("--testnet", action="store_true", dest="testnet", default=False, help="Use Testnet")
     group.add_argument("--nosave", action="store_true", dest="nosave", default=False, help="Don't save config")
     group.add_argument("--noverify", action="store_true", dest="noverify", default=False, help="DO NOT USE LOL (doesn't verify anything)")
-    # group.add_argument("--regtest", action="store_true", dest="regtest", default=False, help="Use Regtest")
+    group.add_argument("--regtest", action="store_true", dest="regtest", default=False, help="Use Regtest")
     # group.add_argument("--simnet", action="store_true", dest="simnet", default=False, help="Use Simnet")
     group.add_argument("-o", "--offline", action="store_true", dest="offline", default=False, help="Run offline")
     group.add_argument("--rpcuser", dest="rpcuser", default=argparse.SUPPRESS, help="RPC user")

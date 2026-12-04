@@ -82,6 +82,23 @@ def is_name_valid(name: str) -> bool:
             # Too many #
             return False
 
+def v2_asset_info(script: bytes) -> Optional[dict]:
+    '''The parsed Q (issue) or R (update) data of an assets_v2 output, else None.
+
+    Adds 'letter' (b'Q' or b'R') to the dict of assets_v2.parse_issue / parse_update.
+    '''
+    from . import assets_v2
+    env = assets_v2.parse_envelope(bytes(script), b'evr')
+    if env is None or env[1] not in (b'Q', b'R'):
+        return None
+    try:
+        info = assets_v2.parse_issue(env[2]) if env[1] == b'Q' else assets_v2.parse_update(env[2])
+    except assets_v2.AssetV2Error:
+        return None
+    info['letter'] = env[1]
+    return info
+
+
 def get_asset_vout_type(script: bytes) -> Optional[str]:
     if script[-1] != 0x75:
         return None
@@ -101,9 +118,9 @@ def get_asset_vout_type(script: bytes) -> Optional[str]:
 
     if type == b't':
         return _('Transfer')
-    elif type in (b'q', b'o'):
+    elif type in (b'q', b'o', b'Q'):
         return _('Creation')
-    elif type == b'r':
+    elif type in (b'r', b'R'):
         return _('Reissue')
 
     return None
@@ -173,7 +190,62 @@ def replace_amount_in_transfer_asset_script(script: bytes, amount: int) -> bytes
     post_sats = script[evr_ptr+1+name_len+8:]
     return pre_sats + amount.to_bytes(8, 'little', signed=False) + post_sats
 
+def registration_for_script(script: bytes) -> Optional[dict]:
+    '''The registration an OP_RETURN output makes (assets_v2 deployments), or None.
+
+    {'name', 'units', 'field' (metadata/document hash or b''), 'kind'} for a mineable
+    registration (MNBL), a vote token registration (VTKN) or the mint of a vault asset (VLT op 1).
+    These assets have no issue output; their record starts at this registration.
+    '''
+    from . import assets_v2 as av2
+    payload = av2.op_return_payload(bytes(script))
+    if not payload:
+        return None
+    try:
+        if payload[:4] == av2.MAGIC_MINEABLE:
+            r = av2.parse_mineable(payload)
+            return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['hash'] or b'', 'kind': 'mineable'}
+        if payload[:4] == av2.MAGIC_VOTE:
+            r = av2.parse_vote_registration(payload)
+            return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['document'] or b'', 'kind': 'vote_token'}
+        if payload[:3] == av2.MAGIC_VAULT:
+            r = av2.parse_vault(payload)
+            if r['op'] == 1:
+                return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['metadata'] or b'', 'kind': 'vault'}
+    except (av2.AssetV2Error, UnicodeDecodeError):
+        return None
+    return None
+
+
 def pull_meta_from_create_or_reissue_script(script: bytes) -> Dict:
+    reg = registration_for_script(script)
+    if reg is not None:
+        # Created by a registration with total 0; the supply grows with claims and mints, so the
+        # verifier treats it like a reissue ('m': supply at most the current one).
+        meta34 = reg['field'] if len(reg['field']) == 34 else None
+        return {
+            'name': reg['name'],
+            'sats_in_circulation': 0,
+            'divisions': reg['units'],
+            'reissuable': False,
+            'has_ipfs': bool(meta34),
+            'ipfs': base_encode(meta34, base=58) if meta34 else None,
+            'type': 'm',
+            'registration': reg,
+        }
+    v2 = v2_asset_info(script)
+    if v2 is not None:
+        meta34 = v2['metadata'] if len(v2['metadata']) == 34 else None
+        return {
+            'name': v2['name'].decode('ascii'),
+            'sats_in_circulation': v2['amount'],
+            'divisions': v2['units'],
+            'reissuable': v2['reissuable'],
+            'has_ipfs': bool(meta34),
+            'ipfs': base_encode(meta34, base=58) if meta34 else None,
+            'type': 'q' if v2['letter'] == b'Q' else 'r',
+            'v2': v2,
+        }
     if script[-1] != 0x75:
         raise BadAssetScript('No OP_DROP')
     ops = transaction.script_GetOp(script)
