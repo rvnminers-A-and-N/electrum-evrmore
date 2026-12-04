@@ -42,8 +42,8 @@ def read_json(filename, default):
     return r
 
 
-GIT_REPO_URL = "https://github.com/Electrum-RVN-SIG/electrum-ravencoin"
-GIT_REPO_ISSUES_URL = "https://github.com/Electrum-RVN-SIG/electrum-ravencoin/issues"
+GIT_REPO_URL = "https://github.com/EvrmoreOrg/electrum-evrmore"
+GIT_REPO_ISSUES_URL = "https://github.com/EvrmoreOrg/electrum-evrmore/issues"
 BIP39_WALLET_FORMATS = read_json('bip39_wallet_formats.json', [])
 
 
@@ -115,35 +115,42 @@ class AbstractNet:
         return bytes.fromhex(bitcoin.rev_hex(cls.GENESIS))
 
 
-class RavencoinMainnet(AbstractNet):
+def _dgw_checkpoints(filename):
+    # One entry per 2016-header chunk, [[first hash, target], [last hash, target]]. electrum-evrmore
+    # (4.3 line) trusted the files only up to the first header of their last entry; the last
+    # entry is left out here, which keeps that boundary with this code's arithmetic.
+    return read_json(filename, [])[:-1]
+
+
+class EvrmoreMainnet(AbstractNet):
     NET_NAME = "mainnet"
     TESTNET = False
     WIF_PREFIX = 128
-    ADDRTYPE_P2PKH = 60
-    ADDRTYPE_P2SH = 122
-    ADDRTYPE_P2SH_ALT = 122
-    ADDRTYPE_P2AH = 40
-    BURN_MINT_ADDRESS = 'RXBurnMintXXXXXXXXXXXXXXXXXXYqLr8T'
+    ADDRTYPE_P2PKH = 33
+    ADDRTYPE_P2SH = 92
+    ADDRTYPE_P2SH_ALT = 92
+    ADDRTYPE_P2AH = 23
+    BURN_MINT_ADDRESS = 'EXBurnMintXXXXXXXXXXXXXXXXXXXbdK5E'
     MATURE = 60
-    SEGWIT_HRP = "rc"
+    SEGWIT_HRP = "ec"
     BOLT11_HRP = SEGWIT_HRP
-    GENESIS = "0000006b444bc2f2ffe627be9d9e7e7a0730000870ef6eb6da46c8eae389df90"
+    GENESIS = "0000007b11d0481b2420a7c656ef76775d54ab5b29ee7ea250bc768535693b05"
     DEFAULT_PORTS = {'t': '50001', 's': '50002'}
     DEFAULT_SERVERS = read_json('servers.json', {})
-    CHECKPOINTS = read_json('checkpoints.json', [])
-    DGW_CHECKPOINTS = read_json('checkpoints_dgw.json', [])
+    CHECKPOINTS = []
+    DGW_CHECKPOINTS = _dgw_checkpoints('checkpoints_dgw_mainnet.json')
     DGW_CHECKPOINTS_SPACING = 2016
-    DGW_CHECKPOINTS_START = 168 * DGW_CHECKPOINTS_SPACING  #338_688, DGW starts at 338_778
+    DGW_CHECKPOINTS_START = 0  # DGW from block 0
 
-    X16Rv2ActivationTS = 1569945600
-    KawpowActivationTS = 1588788000
-    KawpowActivationHeight = 1219736
-    nDGWActivationBlock = 338778
+    # EvrProgPow from the first block (1 s before the genesis timestamp).
+    EvrhashActivationTS = 1667072172 - 1
+    EvrhashActivationHeight = 0
+    nDGWActivationBlock = 0
 
-    DEFAULT_MESSAGE_CHANNELS = ['ELECTRUM_RAVENCOIN~notification']
-    ASSET_PREFIX = b'rvn'
-    SHORT_NAME = 'RVN'
-    LONG_NAME = 'Ravencoin'
+    DEFAULT_MESSAGE_CHANNELS = []
+    ASSET_PREFIX = b'evr'
+    SHORT_NAME = 'EVR'
+    LONG_NAME = 'Evrmore'
 
     MULTISIG_ASSETS = False
 
@@ -178,20 +185,20 @@ class RavencoinMainnet(AbstractNet):
     )
 
     BURN_ADDRESSES = BurnAddresses(
-        IssueAssetBurnAddress='RXissueAssetXXXXXXXXXXXXXXXXXhhZGt',
-        ReissueAssetBurnAddress='RXReissueAssetXXXXXXXXXXXXXXVEFAWu',
-        IssueSubAssetBurnAddress='RXissueSubAssetXXXXXXXXXXXXXWcwhwL',
-        IssueUniqueAssetBurnAddress='RXissueUniqueAssetXXXXXXXXXXWEAe58',
-        IssueMsgChannelAssetBurnAddress='RXissueMsgChanneLAssetXXXXXXSjHvAY',
-        IssueQualifierAssetBurnAddress='RXissueQuaLifierXXXXXXXXXXXXUgEDbC',
-        IssueSubQualifierAssetBurnAddress='RXissueSubQuaLifierXXXXXXXXXVTzvv5',
-        IssueRestrictedAssetBurnAddress='RXissueRestrictedXXXXXXXXXXXXzJZ1q',
-        AddNullQualifierTagBurnAddress='RXaddTagBurnXXXXXXXXXXXXXXXXZQm5ya',
-        GlobalBurnAddress='RXBurnXXXXXXXXXXXXXXXXXXXXXXWUo9FV'
+        IssueAssetBurnAddress='EXissueAssetXXXXXXXXXXXXXXXXYiYRBD',
+        ReissueAssetBurnAddress='EXReissueAssetXXXXXXXXXXXXXXY1ANQH',
+        IssueSubAssetBurnAddress='EXissueSubAssetXXXXXXXXXXXXXWW1ASo',
+        IssueUniqueAssetBurnAddress='EXissueUniqueAssetXXXXXXXXXXTZjZJ5',
+        IssueMsgChannelAssetBurnAddress='EXissueMsgChanneLAssetXXXXXXXD3mRa',
+        IssueQualifierAssetBurnAddress='EXissueQuaLifierXXXXXXXXXXXXW5Zxyf',
+        IssueSubQualifierAssetBurnAddress='EXissueSubQuaLifierXXXXXXXXXUgTjtu',
+        IssueRestrictedAssetBurnAddress='EXissueRestrictedXXXXXXXXXXXZZMynb',
+        AddNullQualifierTagBurnAddress='EXaddTagBurnXXXXXXXXXXXXXXXXb5HLXh',
+        GlobalBurnAddress='EXBurnXXXXXXXXXXXXXXXXXXXXXXZ8ZjfN'
     )
 
 
-class RavencoinTestnet(AbstractNet):
+class EvrmoreTestnet(AbstractNet):
     NET_NAME = "testnet"
     BIP44_COIN_TYPE = 1
     LN_REALM_BYTE = 0
@@ -207,25 +214,25 @@ class RavencoinTestnet(AbstractNet):
     MATURE = 60
     SEGWIT_HRP = "tc"
     BOLT11_HRP = SEGWIT_HRP
-    GENESIS = "000000ecfc5e6324a079542221d00e10362bdc894d56500c414060eea8a3ad5a"
+    GENESIS = "00000044bc03f8460e64bc07b080f4929b1cb96fda46b8bd806e57bfb9db82f4"
     DEFAULT_PORTS = {'t': '51001', 's': '51002'}
     DEFAULT_SERVERS = read_json('servers_testnet.json', {})
     CHECKPOINTS = []
-    DGW_CHECKPOINTS = read_json('checkpoints_dgw_testnet.json', [])
+    DGW_CHECKPOINTS = _dgw_checkpoints('checkpoints_dgw_testnet.json')
     DGW_CHECKPOINTS_SPACING = 2016
     DGW_CHECKPOINTS_START = 0
 
-    X16Rv2ActivationTS = 1567533600
-    KawpowActivationTS = 1585159200
-    KawpowActivationHeight = 231544
-    nDGWActivationBlock = 1
+    # Test net headers are SHA256d (80 bytes); EvrProgPow is scheduled for 2050.
+    EvrhashActivationTS = 2524629600
+    EvrhashActivationHeight = 14289094
+    nDGWActivationBlock = 0
 
     DEFAULT_MESSAGE_CHANNELS = []
-    ASSET_PREFIX = b'rvn'
-    SHORT_NAME = 'tRVN'
-    LONG_NAME = 'Ravencoin'
+    ASSET_PREFIX = b'evr'
+    SHORT_NAME = 'tEVR'
+    LONG_NAME = 'Evrmore'
     MULTISIG_ASSETS = False
-    
+
     XPRV_HEADERS = {
         'standard': 0x04358394,  # tprv
         'p2wpkh-p2sh': 0x044a4e28,  # uprv
@@ -269,20 +276,16 @@ class RavencoinTestnet(AbstractNet):
     )
 
 
-class RavencoinRegtest(RavencoinTestnet):
-    """Local regression-test chain: loopback servers only, no default servers or peers."""
+class EvrmoreRegtest(EvrmoreTestnet):
+    """Local regression-test chain (SHA256d, 80-byte headers): loopback servers only."""
     NET_NAME = "regtest"
-    GENESIS = "0b2c703dc93bb63a36c4e33b85be4855ddbca2ac951a7a0a29b8de0408200a3c"
-    DEFAULT_PORTS = {'t': '50101', 's': '50102'}
+    GENESIS = "5177b521d358ee45b83abbe2597a01511846c1bb3c08c14dc762a4649a7d2fc9"
+    DEFAULT_PORTS = {'t': '50201', 's': '50202'}
     DEFAULT_SERVERS = {}
     CHECKPOINTS = []
     DGW_CHECKPOINTS = []
     MATURE = 100
-    X16Rv2ActivationTS = 1569931200
-    KawpowActivationTS = 3582830167
-    KawpowActivationHeight = 2 ** 31 - 1
-    nDGWActivationBlock = 200
-    SHORT_NAME = 'rRVN'
+    SHORT_NAME = 'rEVR'
 
 
 def all_subclasses(cls):
@@ -295,17 +298,17 @@ def all_subclasses(cls):
 NETS_LIST = tuple(all_subclasses(AbstractNet))
 
 # don't import net directly, import the module instead (so that net is singleton)
-net = RavencoinMainnet
+net = EvrmoreMainnet
 
 
 def set_mainnet():
     global net
-    net = RavencoinMainnet
+    net = EvrmoreMainnet
 
 def set_testnet():
     global net
-    net = RavencoinTestnet
+    net = EvrmoreTestnet
 
 def set_regtest():
     global net
-    net = RavencoinRegtest
+    net = EvrmoreRegtest

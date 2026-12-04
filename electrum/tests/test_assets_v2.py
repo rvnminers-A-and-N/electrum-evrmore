@@ -1,6 +1,7 @@
 """assets_v2 in the wallet: Q/R and typed tag parsing, token-controlled addresses, tolls.
 
-The scripts come from a Ravencoin regtest node built from the assets_v2 branches.
+The scripts come from a Ravencoin regtest node built from the assets_v2 branches, with the asset
+marker "rvn" replaced by Evrmore's "evr" (the formats are the same on both chains).
 """
 from electrum import constants
 from electrum import bitcoin
@@ -25,6 +26,7 @@ SCRIPTS = {
     "transfer_to_p2ah": "76a9147330f8b5ef077d8a3b16c0c62f5b531c5c9bab568777c01172766e740441434d45005ed0b20000000075",
     "transfer_to_p2sh": "a91460cdec2a9c3f128a763b7d412d08a3fc8075b8ef87c01172766e740441434d45009435770000000075",
 }
+SCRIPTS = {k: v.replace('72766e', '657672') for k, v in SCRIPTS.items()}  # rvn -> evr
 P2AH_H160 = bytes.fromhex('7330f8b5ef077d8a3b16c0c62f5b531c5c9bab56')
 
 
@@ -98,11 +100,11 @@ class TestAssetsV2Regtest(ElectrumTestCase):
                          base_script_of(bytes.fromhex(SCRIPTS['transfer_to_p2sh'])))
 
     def test_p2ah_version_bytes(self):
-        main = bitcoin.hash160_to_p2ah(P2AH_H160, net=constants.RavencoinMainnet)
-        self.assertEqual((40, P2AH_H160), bitcoin.b58_address_to_hash160(main))
+        main = bitcoin.hash160_to_p2ah(P2AH_H160, net=constants.EvrmoreMainnet)
+        self.assertEqual((23, P2AH_H160), bitcoin.b58_address_to_hash160(main))
         self.assertEqual((43, P2AH_H160), bitcoin.b58_address_to_hash160('JV31iLCdENoxt4WaEX8NYhiwYQGUSmsDE9'))
         self.assertFalse(bitcoin.is_address(main))  # regtest is active
-        self.assertTrue(bitcoin.is_address(main, net=constants.RavencoinMainnet))
+        self.assertTrue(bitcoin.is_address(main, net=constants.EvrmoreMainnet))
 
 
 class TestNames(ElectrumTestCase):
@@ -193,7 +195,7 @@ class TestPsbtChainField(ElectrumTestCase):
         self.assertIn(PSBT_ASSETS_CHAIN_KEY, ours)
         tx = PartialTransaction.from_raw_psbt(ours)
         self.assertEqual(constants.net.rev_genesis_bytes(), tx._unknown[PSBT_ASSETS_CHAIN_KEY])
-        other = self._with_chain(constants.RavencoinTestnet.rev_genesis_bytes())
+        other = self._with_chain(constants.EvrmoreTestnet.rev_genesis_bytes())
         with self.assertRaises(SerializationError):
             PartialTransaction.from_raw_psbt(other)
         PartialTransaction.from_raw_psbt(bytes.fromhex(self.RAW))  # no field: accepted

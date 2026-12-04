@@ -21,6 +21,7 @@
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import os
+import sys
 import threading
 import time
 import struct
@@ -33,17 +34,17 @@ from . import constants
 from .util import bfh, with_lock
 from .logging import get_logger, Logger
 
-import x16r_hash
-import x16rv2_hash
-import kawpow
+try:
+    import evrhash
+except ImportError as e:
+    sys.exit("the evrhash module is required")
     
 if TYPE_CHECKING:
     from .simple_config import SimpleConfig
 
 _logger = get_logger(__name__)
 
-MAX_TARGET = 0x00000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
-KAWPOW_LIMIT = 0x0000000000ffffffffffffffffffffffffffffffffffffffffffffffffffffff
+MAX_TARGET = 0x000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff  # consensus.powLimit
 
 HEADER_SIZE = 120  # bytes
 LEGACY_HEADER_SIZE = 80
@@ -61,7 +62,7 @@ class NotEnoughHeaders(Exception):
 
 def serialize_header(header_dict: dict) -> str:
     ts = header_dict['timestamp']
-    if ts >= constants.net.KawpowActivationTS:
+    if ts >= constants.net.EvrhashActivationTS:
         s = int_to_hex(header_dict['version'], 4) \
             + rev_hex(header_dict['prev_block_hash']) \
             + rev_hex(header_dict['merkle_root']) \
@@ -77,7 +78,7 @@ def serialize_header(header_dict: dict) -> str:
             + int_to_hex(int(header_dict['timestamp']), 4) \
             + int_to_hex(int(header_dict['bits']), 4) \
             + int_to_hex(int(header_dict['nonce']), 4)
-        s = s.ljust(HEADER_SIZE * 2, '0')  # pad with zeros to post kawpow header size
+        s = s.ljust(HEADER_SIZE * 2, '0')  # pad with zeros to post-EvrProgPow header size
     return s
 
 def deserialize_header(s: bytes, height: int) -> dict:
@@ -94,7 +95,7 @@ def deserialize_header(s: bytes, height: int) -> dict:
          'merkle_root': hash_encode(s[36:68]),
          'timestamp': int(hash_encode(s[68:72]), 16),
          'bits': int(hash_encode(s[72:76]), 16)}
-    if h['timestamp'] >= constants.net.KawpowActivationTS:
+    if h['timestamp'] >= constants.net.EvrhashActivationTS:
         h['nheight'] = int(hash_encode(s[76:80]), 16)
         h['nonce'] = int(hash_encode(s[80:88]), 16)
         h['mix_hash'] = hash_encode(s[88:120])
@@ -108,28 +109,15 @@ def hash_header(header: dict) -> str:
         return '0' * 64
     if header.get('prev_block_hash') is None:
         header['prev_block_hash'] = '00' * 32
-    if header['timestamp'] >= constants.net.KawpowActivationTS:
-        return hash_raw_header_kawpow(serialize_header(header))
-    elif header['timestamp'] >= constants.net.X16Rv2ActivationTS:
-        hdr = serialize_header(header)[:80 * 2]
-        h = hash_raw_header_v2(hdr)
-        return h
+    if header['timestamp'] >= constants.net.EvrhashActivationTS:
+        return hash_raw_header_evrhash(serialize_header(header))
     else:
-        hdr = serialize_header(header)[:80 * 2]
-        h = hash_raw_header_v1(hdr)
-        return h
+        # Before EvrProgPow (test nets, regtest): SHA256d of the 80-byte header.
+        return hash_raw_header(serialize_header(header)[:80 * 2])
 
 
-def hash_raw_header_v1(header: str) -> str:
-    raw_hash = x16r_hash.getPoWHash(bfh(header)[:80])
-    hash_result = hash_encode(raw_hash)
-    return hash_result
-
-
-def hash_raw_header_v2(header: str) -> str:
-    raw_hash = x16rv2_hash.getPoWHash(bfh(header)[:80])
-    hash_result = hash_encode(raw_hash)
-    return hash_result
+def hash_raw_header(header: str) -> str:
+    return hash_encode(sha256d(bfh(header)[:80]))
 
 
 def revb(data):
@@ -138,16 +126,16 @@ def revb(data):
     return bytes(b)
 
 
-def kawpow_hash(hdr_bin):
+def evrhash_hash(hdr_bin):
     header_hash = revb(sha256d(hdr_bin[:80]))
     mix_hash = revb(hdr_bin[88:120])
     nNonce64 = struct.unpack("< Q", hdr_bin[80:88])[0]
-    final_hash = revb(kawpow.light_verify(header_hash, mix_hash, nNonce64))
+    final_hash = revb(evrhash.light_verify(header_hash, mix_hash, nNonce64))
     return final_hash
 
 
-def hash_raw_header_kawpow(header: str) -> str:
-    final_hash = hash_encode(kawpow_hash(bfh(header)))
+def hash_raw_header_evrhash(header: str) -> str:
+    final_hash = hash_encode(evrhash_hash(bfh(header)))
     return final_hash
 
 
@@ -388,7 +376,7 @@ class Blockchain(Logger):
         prev_hash = self.get_hash(start_height - 1)
         headers = {}
         while p < len(data):
-            if s < constants.net.KawpowActivationHeight:
+            if s < constants.net.EvrhashActivationHeight:
                 raw = data[p:p + LEGACY_HEADER_SIZE]
                 p += LEGACY_HEADER_SIZE
             else:
@@ -456,12 +444,12 @@ class Blockchain(Logger):
             delta_bytes = 0
         truncate = not chunk_within_checkpoint_region
 
-        def convert_to_kawpow_len():
+        def convert_to_evrhash_len():
             r = b''
             p = 0
             s = start_height
             while p < len(chunk):
-                if s < constants.net.KawpowActivationHeight:
+                if s < constants.net.EvrhashActivationHeight:
                     r += chunk[p:p + LEGACY_HEADER_SIZE] + bytes(40)
                     p += LEGACY_HEADER_SIZE
                 else:
@@ -472,7 +460,7 @@ class Blockchain(Logger):
                 raise Exception('Header extension error')
             return r
 
-        chunk = convert_to_kawpow_len()
+        chunk = convert_to_evrhash_len()
         self.write(chunk, delta_bytes, truncate)
         assert self.read_header(start_height) == deserialize_header(chunk[:120], start_height)
         self.swap_with_parent()
@@ -677,9 +665,6 @@ class Blockchain(Logger):
             index = height // constants.net.DGW_CHECKPOINTS_SPACING - constants.net.DGW_CHECKPOINTS_START // constants.net.DGW_CHECKPOINTS_SPACING
             h, t = self.checkpoints[index][dgw_height_checkpoint]
             return t
-        # There was a difficulty reset for kawpow
-        elif not constants.net.TESTNET and height in range(1219736, 1219736 + 180):  # kawpow reset
-            return KAWPOW_LIMIT
         # If we have a DWG header already saved to our header cache (i.e. for a reorg), get that
         elif height <= self.height():
             return self.bits_to_target(self.read_header(height)['bits'])

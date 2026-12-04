@@ -692,11 +692,11 @@ def user_dir():
     elif "ANDROID_DATA" in os.environ:
         return android_data_dir()
     elif os.name == "posix":
-        return os.path.join(os.environ["HOME"], ".electrum-ravencoin")
+        return os.path.join(os.environ["HOME"], ".electrum-evrmore")
     elif "APPDATA" in os.environ:
-        return os.path.join(os.environ["APPDATA"], "Electrum-Ravencoin")
+        return os.path.join(os.environ["APPDATA"], "Electrum-Evrmore")
     elif "LOCALAPPDATA" in os.environ:
-        return os.path.join(os.environ["LOCALAPPDATA"], "Electrum-Ravencoin")
+        return os.path.join(os.environ["LOCALAPPDATA"], "Electrum-Evrmore")
     else:
         # raise Exception("No home directory found in environment variables.")
         return
@@ -1000,24 +1000,24 @@ def age(
 
 
 mainnet_block_explorers = {
-    "rvn.cryptoscope.io": (
-        "https://rvn.cryptoscope.io/",
+    "evr.cryptoscope.io": (
+        "https://evr.cryptoscope.io/",
         {"tx": "tx/?txid=", "addr": "address/?address="},
     ),
-    "ravencoin.network": (
-        "https://ravencoin.network/",
-        {"tx": "tx/", "addr": "address/"},
+    "evr-explorer-mainnet.ting.finance": (
+        "https://evr-explorer-mainnet.ting.finance/",
+        {"tx": "index.html?route=TRANSACTION&id=", "addr": "index.html?route=ADDRESS&address="},
     ),
 }
 
 testnet_block_explorers = {
-    "rvn.cryptoscope.io": (
-        "https://rvnt.cryptoscope.io/",
+    "evrt.cryptoscope.io": (
+        "https://evrt.cryptoscope.io/",
         {"tx": "tx/?txid=", "addr": "address/?address="},
     ),
-    "ravencoin.network": (
-        "https://testnet.ravencoin.network/",
-        {"tx": "tx/", "addr": "address/"},
+    "tevr.hyperbit.app": (
+        "https://tevr.hyperbit.app/",
+        {"tx": "explorer/transactions/", "addr": "explorer/addresses/"},
     ),
 }
 
@@ -1418,7 +1418,7 @@ def format_short_id(short_channel_id: Optional[bytes]):
 
 def make_aiohttp_session(proxy: Optional[dict], headers=None, timeout=None):
     if headers is None:
-        headers = {"User-Agent": "Electrum-Ravencoin"}
+        headers = {"User-Agent": "Electrum-Evrmore"}
     if timeout is None:
         # The default timeout is high intentionally.
         # DNS on some systems can be really slow, see e.g. #5337

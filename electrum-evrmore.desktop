@@ -1,0 +1,23 @@
+# If you want Electrum to appear in a Linux app launcher ("start menu"), install this by doing:
+# sudo desktop-file-install electrum-evrmore.desktop
+# Note: This assumes $HOME/.local/bin is in your $PATH
+
+[Desktop Entry]
+Comment=Lightweight Evrmore Client
+Exec=electrum_evrmore %u
+GenericName[en_US]=Evrmore Wallet
+GenericName=Evrmore Wallet
+Icon=electrum
+Name[en_US]=Electrum Evrmore Wallet
+Name=Electrum Evrmore Wallet
+Categories=Finance;Network;
+StartupNotify=true
+StartupWMClass=electrum_evrmore
+Terminal=false
+Type=Application
+MimeType=x-scheme-handler/evrmore
+Actions=Testnet;
+
+[Desktop Action Testnet]
+Exec=electrum_evrmore --testnet %u
+Name=Testnet mode

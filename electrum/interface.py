@@ -659,9 +659,9 @@ class Interface(Logger):
         assert_non_negative_integer(res['count'])
         assert_non_negative_integer(res['max'])
         assert_hex_str(res['hex'])
-        if height + size >= constants.net.KawpowActivationHeight and len(res['hex']) != HEADER_SIZE * 2 * res['count']:
+        if height + size >= constants.net.EvrhashActivationHeight and len(res['hex']) != HEADER_SIZE * 2 * res['count']:
             raise RequestCorrupted('inconsistent chunk hex and count')
-        if height + size < constants.net.KawpowActivationHeight and len(res['hex']) != LEGACY_HEADER_SIZE * 2 * res['count']:
+        if height + size < constants.net.EvrhashActivationHeight and len(res['hex']) != LEGACY_HEADER_SIZE * 2 * res['count']:
             raise RequestCorrupted('inconsistent chunk hex and count (legacy)')
         # we never request more than 2016 headers, but we enforce those fit in a single response
         if res['max'] < 2016:
